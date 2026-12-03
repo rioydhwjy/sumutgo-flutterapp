@@ -30,13 +30,7 @@ class SumutGoApiClient {
   }) : baseUrl = _normalizeBaseUrl(initialBaseUrl ?? defaultBaseUrl());
 
   static String defaultBaseUrl() {
-    if (kIsWeb) {
-      return 'http://localhost:8080/api/v1';
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8080/api/v1';
-    }
-    return 'http://localhost:8080/api/v1';
+    return 'https://sumutgo-tourguides.onrender.com/api/v1';
   }
 
   static String _normalizeBaseUrl(String raw) {
@@ -181,11 +175,33 @@ class SumutGoApiClient {
       request('POST', '/auth/logout', handleUnauthorized: false);
 
   // Guides & Master
-  Future<Map<String, dynamic>> listGuides({int page = 1, int perPage = 150}) {
-    return request('GET', '/guides', query: {
+  Future<Map<String, dynamic>> listGuides({
+    int page = 1,
+    int perPage = 150,
+    String? status,
+    int? specializationId,
+    int? destinationId,
+    int? languageId,
+    int? minRate,
+    int? maxRate,
+    double? minRating,
+    String? q,
+    String? sort,
+  }) {
+    final query = <String, String>{
       'page': page.toString(),
-      'per_page': perPage.toString(),
-    });
+      'perPage': perPage.toString(),
+    };
+    if (status != null && status != 'ALL') query['status'] = status;
+    if (specializationId != null) query['specialization_id'] = specializationId.toString();
+    if (destinationId != null) query['destination_id'] = destinationId.toString();
+    if (languageId != null) query['language_id'] = languageId.toString();
+    if (minRate != null) query['min_rate'] = minRate.toString();
+    if (maxRate != null) query['max_rate'] = maxRate.toString();
+    if (minRating != null) query['min_rating'] = minRating.toString();
+    if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
+    if (sort != null && sort.isNotEmpty) query['sort'] = sort;
+    return request('GET', '/guides', query: query);
   }
 
   Future<Map<String, dynamic>> getGuideDetail(String identifier) {
@@ -197,12 +213,22 @@ class SumutGoApiClient {
   Future<Map<String, dynamic>> getStats() => request('GET', '/stats');
 
   // Bookings
-  Future<Map<String, dynamic>> listBookings({String? status, int perPage = 50}) {
-    return request('GET', '/bookings', query: {
+  Future<Map<String, dynamic>> listBookings({
+    String? status,
+    int perPage = 50,
+    int? touristId,
+    int? guideId,
+    int? destinationId,
+  }) {
+    final query = <String, String>{
       'page': '1',
       'per_page': perPage.toString(),
-      if (status != null && status != 'ALL') 'status': status,
-    });
+    };
+    if (status != null && status != 'ALL') query['status'] = status;
+    if (touristId != null) query['tourist_id'] = touristId.toString();
+    if (guideId != null) query['guide_id'] = guideId.toString();
+    if (destinationId != null) query['destination_id'] = destinationId.toString();
+    return request('GET', '/bookings', query: query);
   }
 
   Future<Map<String, dynamic>> createBooking(Map<String, dynamic> payload) {
@@ -260,7 +286,7 @@ class SumutGoApiClient {
   }) {
     return request('PATCH', '/booking-contacts/$contactId/confirm', body: {
       'confirmation_status': confirmationStatus,
-      'admin_note': ?adminNote,
+      'admin_note': adminNote,
     });
   }
 
@@ -298,7 +324,7 @@ class SumutGoApiClient {
   }) {
     return request('PATCH', '/users/$userId/verify', body: {
       'is_verified': isVerified,
-      'verification_note': ?verificationNote,
+      'verification_note': verificationNote,
     });
   }
 
@@ -399,5 +425,23 @@ class SumutGoApiClient {
   Future<Map<String, dynamic>> getJejakSumutKabupatenKota() {
     final uri = Uri.parse('$jejakSumutBaseUrl/kabupaten-kota');
     return request('GET', '', skipAuth: true, handleUnauthorized: false, overrideUri: uri);
+  }
+
+  // Analytics & Audit Logs
+  Future<Map<String, dynamic>> getAuditLogs({
+    String? entityType,
+    String? action,
+    int? entityId,
+    int page = 1,
+    int perPage = 20,
+  }) {
+    final query = <String, String>{
+      'page': page.toString(),
+      'per_page': perPage.toString(),
+    };
+    if (entityType != null) query['entity_type'] = entityType;
+    if (action != null) query['action'] = action;
+    if (entityId != null) query['entity_id'] = entityId.toString();
+    return request('GET', '/audit-logs', query: query);
   }
 }

@@ -94,8 +94,8 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
                 onPressed: () => urlCtrl.text = 'http://10.0.2.2:8080/api/v1',
               ),
               ActionChip(
-                label: const Text('Localhost (localhost:8080)', style: TextStyle(fontSize: 11)),
-                onPressed: () => urlCtrl.text = 'http://localhost:8080/api/v1',
+                label: const Text('Produksi (Render)', style: TextStyle(fontSize: 11)),
+                onPressed: () => urlCtrl.text = 'https://sumutgo-tourguides.onrender.com/api/v1',
               ),
             ],
           ),
