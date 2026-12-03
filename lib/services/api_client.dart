@@ -31,12 +31,12 @@ class SumutGoApiClient {
 
   static String defaultBaseUrl() {
     if (kIsWeb) {
-      return 'http://localhost:8080/api/v1';
+      return 'https://sumutgo-tourguides.onrender.com/api/v1';
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8080/api/v1';
+      return 'https://sumutgo-tourguides.onrender.com/api/v1';
     }
-    return 'http://localhost:8080/api/v1';
+    return 'https://sumutgo-tourguides.onrender.com/api/v1';
   }
 
   static String _normalizeBaseUrl(String raw) {
@@ -91,7 +91,7 @@ class SumutGoApiClient {
     http.Response resp;
     try {
       final encoded = body != null ? jsonEncode(body) : null;
-      const timeout = Duration(seconds: 12);
+      const timeout = Duration(seconds: 20);
       switch (method.toUpperCase()) {
         case 'POST':
           resp = await http.post(uri, headers: headers, body: encoded).timeout(timeout);
@@ -137,6 +137,16 @@ class SumutGoApiClient {
         onUnauthorized?.call();
       }
       throw ApiException(msg, statusCode: resp.statusCode, fieldErrors: errs);
+    }
+
+    // Standar Respons: Jika sukses, kembalikan field 'data'
+    if (payload != null && payload['status'] == 'success') {
+      final data = payload['data'];
+      if (data != null) {
+        if (data is Map<String, dynamic>) return data;
+        if (data is List) return data.map((e) => Map<String, dynamic>.from(e)).toList();
+        return data;
+      }
     }
 
     return payload ?? {'status': 'success', 'message': 'OK', 'data': null};
@@ -222,7 +232,6 @@ class SumutGoApiClient {
     });
   }
 
-  // Booking Contacts
   Future<Map<String, dynamic>> listBookingContacts({
     int? bookingId,
     String? confirmationStatus,

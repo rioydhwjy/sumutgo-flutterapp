@@ -176,6 +176,7 @@ class MasterEcosystem {
   final List<MasterItem> culinaries;
   final List<MasterItem> hotels;
   final List<MasterItem> transports;
+  final Map<String, dynamic>? meta;
 
   const MasterEcosystem({
     this.specializations = const [],
@@ -184,6 +185,7 @@ class MasterEcosystem {
     this.culinaries = const [],
     this.hotels = const [],
     this.transports = const [],
+    this.meta,
   });
 
   factory MasterEcosystem.fromJson(Map<String, dynamic> json) {
@@ -200,6 +202,7 @@ class MasterEcosystem {
       culinaries: mapList('culinaries', MasterItem.fromCulinary),
       hotels: mapList('hotels', MasterItem.fromHotel),
       transports: mapList('transports', MasterItem.fromTransport),
+      meta: json['meta'] != null ? Map<String, dynamic>.from(json['meta']) : null,
     );
   }
 }
