@@ -85,7 +85,7 @@ class SumutGoApiClient {
     http.Response resp;
     try {
       final encoded = body != null ? jsonEncode(body) : null;
-      const timeout = Duration(seconds: 12);
+      const timeout = Duration(seconds: 30);
       switch (method.toUpperCase()) {
         case 'POST':
           resp = await http.post(uri, headers: headers, body: encoded).timeout(timeout);
@@ -190,7 +190,7 @@ class SumutGoApiClient {
   }) {
     final query = <String, String>{
       'page': page.toString(),
-      'perPage': perPage.toString(),
+      'per_page': perPage.toString(),
     };
     if (status != null && status != 'ALL') query['status'] = status;
     if (specializationId != null) query['specialization_id'] = specializationId.toString();

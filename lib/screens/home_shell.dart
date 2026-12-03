@@ -205,9 +205,17 @@ class HomeShell extends StatelessWidget {
             padding: EdgeInsets.zero,
             onPressed: () => showServerSettingsDialog(context, appState),
             icon: Icon(
-              appState.isOfflineFallback ? Icons.cloud_off_rounded : Icons.cloud_done_outlined,
+              !appState.isOfflineFallback
+                  ? Icons.cloud_done_outlined
+                  : (appState.isServerReachable && appState.requiresAuthForSync)
+                      ? Icons.cloud_queue_rounded
+                      : Icons.cloud_off_rounded,
               size: 19,
-              color: appState.isOfflineFallback ? SumutColors.amberText : SumutColors.lokale,
+              color: !appState.isOfflineFallback
+                  ? SumutColors.lokale
+                  : (appState.isServerReachable && appState.requiresAuthForSync)
+                      ? SumutColors.lokale
+                      : SumutColors.amberText,
             ),
           ),
           // Auth Controls
@@ -220,7 +228,11 @@ class HomeShell extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 10),
               child: ElevatedButton(
-                onPressed: () => showAuthModal(context, appState, initialMode: 'login'),
+                onPressed: () => showAuthModal(
+                  context,
+                  appState,
+                  initialMode: width >= 440 ? 'register' : 'login',
+                ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   minimumSize: const Size(0, 32),
@@ -335,19 +347,46 @@ class HomeShell extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              color: SumutColors.amberBg,
+              color: (appState.isServerReachable && appState.requiresAuthForSync && !appState.isDemoOfflineSession)
+                  ? SumutColors.lokaleSoft
+                  : SumutColors.amberBg,
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 15, color: SumutColors.amberText),
+                  Icon(
+                    (appState.isServerReachable && appState.requiresAuthForSync && !appState.isDemoOfflineSession)
+                        ? Icons.cloud_done_outlined
+                        : Icons.info_outline_rounded,
+                    size: 15,
+                    color: (appState.isServerReachable && appState.requiresAuthForSync && !appState.isDemoOfflineSession)
+                        ? SumutColors.lokale
+                        : SumutColors.amberText,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       appState.isDemoOfflineSession
                           ? 'Mode Demo Offline aktif • Menampilkan 150 pemandu lokal dari dataset seed.'
-                          : 'Server API (${appState.apiBaseUrl}) belum terhubung • Menampilkan katalog seed lokal.',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: SumutColors.amberText),
+                          : (appState.isServerReachable && appState.requiresAuthForSync)
+                              ? 'Server API (${appState.apiBaseUrl}) terhubung • Menampilkan katalog seed lokal. Masuk untuk memuat data live.'
+                              : 'Server API (${appState.apiBaseUrl}) belum terhubung • Menampilkan katalog seed lokal.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: (appState.isServerReachable && appState.requiresAuthForSync && !appState.isDemoOfflineSession)
+                            ? SumutColors.lokale
+                            : SumutColors.amberText,
+                      ),
                     ),
                   ),
+                  if (appState.isServerReachable && appState.requiresAuthForSync && !appState.isDemoOfflineSession)
+                    TextButton(
+                      onPressed: () => showAuthModal(context, appState, initialMode: 'login'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text('Masuk', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                    ),
                   TextButton(
                     onPressed: () => showServerSettingsDialog(context, appState),
                     style: TextButton.styleFrom(

@@ -29,6 +29,8 @@ class SumutGoState extends ChangeNotifier {
   bool isInitialized = false;
   bool isLoadingCatalog = false;
   bool isOfflineFallback = false;
+  bool isServerReachable = false;
+  bool requiresAuthForSync = false;
   bool isDemoOfflineSession = false;
   UserAccount? currentUser;
   String token = '';
@@ -188,11 +190,28 @@ class SumutGoState extends ChangeNotifier {
         master = MasterEcosystem.fromJson(rawMaster);
       }
       isOfflineFallback = false;
+      isServerReachable = true;
+      requiresAuthForSync = false;
       isLoadingCatalog = false;
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      isOfflineFallback = true;
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        // Server responded normally, but catalog endpoints require JWT login
+        isServerReachable = true;
+        requiresAuthForSync = true;
+      } else {
+        isServerReachable = e.statusCode > 0 && e.statusCode < 500;
+        requiresAuthForSync = false;
+      }
+      isLoadingCatalog = false;
+      notifyListeners();
+      return false;
     } catch (_) {
       isOfflineFallback = true;
+      isServerReachable = false;
+      requiresAuthForSync = false;
       isLoadingCatalog = false;
       notifyListeners();
       return false;
@@ -271,10 +290,12 @@ class SumutGoState extends ChangeNotifier {
     api.token = newToken;
     currentUser = UserAccount.fromJson(userMap);
     isDemoOfflineSession = false;
-    isOfflineFallback = false;
+    isServerReachable = true;
+    requiresAuthForSync = false;
     await _persistSession();
     notifyListeners();
     await _syncAuthMe();
+    await syncCatalogFromApi(silent: true);
   }
 
   Future<void> loginDemoOffline(String email) async {
@@ -343,9 +364,11 @@ class SumutGoState extends ChangeNotifier {
     api.token = newToken;
     currentUser = UserAccount.fromJson(userMap);
     isDemoOfflineSession = false;
-    isOfflineFallback = false;
+    isServerReachable = true;
+    requiresAuthForSync = false;
     await _persistSession();
     notifyListeners();
+    await syncCatalogFromApi(silent: true);
   }
 
   Future<void> logout() async {
@@ -355,6 +378,9 @@ class SumutGoState extends ChangeNotifier {
       } catch (_) {}
     }
     await _clearSessionStorage();
+    await _loadSeedFallback();
+    isOfflineFallback = true;
+    requiresAuthForSync = isServerReachable;
     notifyListeners();
   }
 

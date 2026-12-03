@@ -43,6 +43,13 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
     if (!widget.appState.isOfflineFallback) {
       Navigator.of(context).pop();
       showSumutToast(context, 'Terhubung ke API SumutGO! Katalog disinkronkan.');
+    } else if (widget.appState.isServerReachable && widget.appState.requiresAuthForSync) {
+      Navigator.of(context).pop();
+      showSumutToast(
+        context,
+        'Server API terhubung! Silakan Masuk untuk menyinkronkan data live.',
+        tone: 'info',
+      );
     } else {
       showSumutToast(
         context,
@@ -67,13 +74,19 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.appState.isOfflineFallback
-                ? 'Status saat ini: Mode Fallback Lokal (Server belum terhubung)'
-                : 'Status saat ini: Terhubung ke Server API Live',
+            !widget.appState.isOfflineFallback
+                ? 'Status saat ini: Terhubung ke Server API Live'
+                : (widget.appState.isServerReachable && widget.appState.requiresAuthForSync)
+                    ? 'Status saat ini: Server Terhubung (Masuk untuk data live)'
+                    : 'Status saat ini: Mode Fallback Lokal (Server belum terhubung)',
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: widget.appState.isOfflineFallback ? SumutColors.amberText : SumutColors.emeraldText,
+              color: !widget.appState.isOfflineFallback
+                  ? SumutColors.emeraldText
+                  : (widget.appState.isServerReachable && widget.appState.requiresAuthForSync)
+                      ? SumutColors.lokale
+                      : SumutColors.amberText,
             ),
           ),
           const SizedBox(height: 12),
@@ -89,6 +102,10 @@ class _ServerSettingsDialogState extends State<_ServerSettingsDialog> {
             spacing: 6,
             runSpacing: 6,
             children: [
+              ActionChip(
+                label: const Text('Lokal (localhost:8080)', style: TextStyle(fontSize: 11)),
+                onPressed: () => urlCtrl.text = 'http://localhost:8080/api/v1',
+              ),
               ActionChip(
                 label: const Text('Emulator (10.0.2.2:8080)', style: TextStyle(fontSize: 11)),
                 onPressed: () => urlCtrl.text = 'http://10.0.2.2:8080/api/v1',
